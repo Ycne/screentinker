@@ -1,8 +1,8 @@
 {
-  "name": "screentinker",
+  "name": "menucast",
   "version": "3.3.0",
   "license": "MIT",
-  "description": "ScreenTinker - Digital Signage Management Server",
+  "description": "MenuCast - Restaurant TV Menu Server",
   "main": "server.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
