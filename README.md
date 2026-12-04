@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/assets/menucast/menucast-logo.png" alt="MenuCast — Restaurant TV Menu Boards" width="640">
+</p>
+
 # MenuCast — Restaurant TV Menu Boards
 
 > MenuCast is based on [ScreenTinker](https://github.com/screentinker/screentinker) (MIT licensed). Original copyright and licence are preserved in `LICENSE`.
