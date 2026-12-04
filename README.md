@@ -1,4 +1,6 @@
-# ScreenTinker — Open-Source, Self-Hosted Digital Signage Software
+# MenuCast — Restaurant TV Menu Boards
+
+> MenuCast is based on [ScreenTinker](https://github.com/screentinker/screentinker) (MIT licensed). Original copyright and licence are preserved in `LICENSE`.
 
 <p align="center">
   <img src="frontend/assets/dashboard-preview.png" alt="ScreenTinker dashboard showing online displays with playlist assignments" width="800">
