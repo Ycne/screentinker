@@ -1,7 +1,7 @@
 {
-  "name": "ScreenTinker",
-  "short_name": "ScreenTinker",
-  "description": "Digital Signage Management",
+  "name": "MenuCast",
+  "short_name": "MenuCast",
+  "description": "Restaurant TV Menu Boards",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111827",
