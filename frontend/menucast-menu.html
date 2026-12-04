@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MenuCast — Menu Catalog</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--mut:#8b949e;--acc:#ffb300;--line:#30363d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+h1{font-size:22px;margin:0}h1 span{color:var(--acc)}
+main{display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:16px;padding:16px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0d1117;color:var(--fg);font-size:15px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button{background:var(--acc);color:#111;border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer;margin-top:14px}
+button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000}
+.msg{font-size:13px;color:var(--mut);min-height:18px;margin-top:8px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#21262d;border:1px solid var(--line);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+</style></head>
+<body>
+<header>
+  <h1>Menu<span>Cast</span> — Menu Catalog</h1>
+  <span class="badge" id="subState">subscription: …</span>
+</header>
+<main>
+  <section class="card">
+    <label>Menu</label>
+    <div class="row"><select id="menuSel"></select><button class="ghost" id="newMenu" style="margin-top:0">New menu</button></div>
+    <label>Category name</label>
+    <div class="row"><input id="catName" placeholder="Burgers"><button class="ghost" id="addCat" style="margin-top:0">Add</button></div>
+    <h3 style="margin:18px 0 4px">Add / edit dish</h3>
+    <label>Dish name</label><input id="dishName" placeholder="Smash Burger">
+    <label>Description</label><input id="dishDesc" placeholder="Double smashed, cheddar, house sauce">
+    <div class="row">
+      <div><label>Price (cents)</label><input id="dishPrice" type="number" value="1200"></div>
+      <div><label>Large price (cents, optional)</label><input id="dishPriceL" type="number" placeholder="1500"></div>
+    </div>
+    <div class="row">
+      <div><label>Category</label><select id="dishCat"></select></div>
+      <div><label>Daypart</label><select id="dishDay"><option value="all">All day</option><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="evening">Evening</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Focal X %</label><input id="focalX" type="number" value="50" min="0" max="100"></div>
+      <div><label>Focal Y %</label><input id="focalY" type="number" value="50" min="0" max="100"></div>
+      <div><label>Calories</label><input id="cal" type="number" placeholder="650"></div>
+    </div>
+    <label>Allergens</label><input id="allergens" placeholder="gluten, dairy">
+    <label><input type="checkbox" id="soldOut" style="width:auto"> Sold out</label>
+    <button id="saveDish">Save dish</button>
+    <div class="msg" id="msg"></div>
+    <h3 style="margin:18px 0 4px">Activation code</h3>
+    <div class="row"><input id="code" placeholder="XXXX-XXXX-XXXX"><button class="ghost" id="redeem" style="margin-top:0">Redeem</button></div>
+  </section>
+  <section class="card">
+    <div class="row" style="align-items:center">
+      <h3 style="margin:0;flex:2">Live TV board preview</h3>
+      <select id="themeSel" style="flex:1">
+        <option value="fast-food-dark">Fast Food Dark</option><option value="cafe-warm">Cafe Warm</option>
+        <option value="pizzeria-bold">Pizzeria Bold</option><option value="split-video-price">Split Video + Price</option>
+        <option value="bakery-light">Bakery Light</option><option value="sushi-minimal">Sushi Minimal</option>
+      </select>
+      <button class="ghost" id="refresh" style="margin-top:0">Refresh</button>
+    </div>
+    <p class="msg">The board is one fixed TV stage scaled to fit this screen — same proportions on phone and TV. Rotate your phone sideways for the true TV view.</p>
+    <iframe id="board" title="Menu board preview"></iframe>
+    <h3>Dishes</h3>
+    <table><thead><tr><th>Dish</th><th>Price</th><th>Status</th></tr></thead><tbody id="dishRows"></tbody></table>
+  </section>
+</main>
+<script>
+// MenuCast Menu Catalog (ported 2026-12-04). Talks to /api/menucast* on this
+// origin; the dashboard session cookie/JWT is supplied by the host app.
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const r = await fetch(path, { headers: { 'content-type': 'application/json' }, ...opts });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+  return j;
+};
+const money = (c) => '$' + ((c || 0) / 100).toFixed(2);
+let menuId = null;
+
+async function loadSub() {
+  try { const j = await api('/api/menucast-billing/subscription'); $('subState').textContent = 'subscription: ' + j.state; }
+  catch (e) { $('subState').textContent = 'subscription: unknown'; }
+}
+async function loadMenus() {
+  const j = await api('/api/menucast/menus');
+  $('menuSel').innerHTML = j.menus.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+  menuId = j.menus.length ? j.menus[0].id : null;
+  await loadMenu();
+}
+async function loadMenu() {
+  if (!menuId) { $('dishRows').innerHTML = ''; return; }
+  const j = await api('/api/menucast/menus/' + menuId);
+  $('dishCat').innerHTML = j.categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  $('dishRows').innerHTML = j.items.map((i) =>
+    `<tr><td>${i.name}</td><td>${money(i.price_cents)}${i.price_large_cents ? ' / ' + money(i.price_large_cents) : ''}</td><td>${i.sold_out ? 'Sold Out' : 'Available'}</td></tr>`).join('');
+  $('board').src = '/api/menucast/menus/' + menuId + '/board?theme=' + encodeURIComponent($('themeSel').value);
+}
+$('menuSel').onchange = () => { menuId = Number($('menuSel').value); loadMenu().catch(showErr); };
+$('themeSel').onchange = () => loadMenu().catch(showErr);
+$('refresh').onclick = () => loadMenu().catch(showErr);
+$('newMenu').onclick = async () => { const j = await api('/api/menucast/menus', { method: 'POST', body: JSON.stringify({ name: 'Menu' }) }); menuId = j.menu.id; await loadMenus(); };
+$('addCat').onclick = async () => { await api('/api/menucast/menus/' + menuId + '/categories', { method: 'POST', body: JSON.stringify({ name: $('catName').value || 'Category' }) }); await loadMenu(); };
+$('saveDish').onclick = async () => {
+  await api('/api/menucast/menus/' + menuId + '/items', { method: 'POST', body: JSON.stringify({
+    name: $('dishName').value, description: $('dishDesc').value,
+    price_cents: Number($('dishPrice').value) || 0,
+    price_large_cents: $('dishPriceL').value ? Number($('dishPriceL').value) : null,
+    category_id: $('dishCat').value ? Number($('dishCat').value) : null,
+    daypart: $('dishDay').value, sold_out: $('soldOut').checked,
+    focal_x: Number($('focalX').value) || 50, focal_y: Number($('focalY').value) || 50,
+    calories: $('cal').value ? Number($('cal').value) : null, allergens: $('allergens').value,
+  }) });
+  $('msg').textContent = 'Saved — TVs update on next poll.';
+  await loadMenu();
+};
+$('redeem').onclick = async () => {
+  const j = await api('/api/menucast-billing/redeem-code', { method: 'POST', body: JSON.stringify({ code: $('code').value }) });
+  $('msg').textContent = 'Code redeemed. Subscription: ' + j.state;
+  await loadSub();
+};
+function showErr(e) { $('msg').textContent = e.message; }
+loadSub(); loadMenus().catch(showErr);
+</script>
+</body></html>
