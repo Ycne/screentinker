@@ -292,6 +292,18 @@ const JWT_ONLY_ROUTERS = [
    * send a video's audio to an endpoint, which is a person's decision at a browser.
    */
   { path: '/api/accessibility', mod: './routes/accessibility', tenancy: true },
+  /*
+   * MenuCast (2026-12-04): restaurant Menu Catalog + board renderer.
+   * JWT-only with tenancy: every route filters by req.workspaceId and
+   * cross-workspace ids answer 404 (see routes/menucast-menu.js).
+   */
+  { path: '/api/menucast', mod: './routes/menucast-menu', tenancy: true },
+  /*
+   * MenuCast billing: activation codes (Option A) + soft-lock state.
+   * JWT-only with tenancy; code creation/revocation additionally require
+   * platform admin inside the router (routes/menucast-billing.js).
+   */
+  { path: '/api/menucast-billing', mod: './routes/menucast-billing', tenancy: true },
 ];
 
 // #73: AGENCY_ROUTERS - capability-restricted ('agency' scope) surface. Mounted with
